@@ -12,7 +12,7 @@ import java.nio.file.Path
  */
 class GithubApiDownloadSourceTest {
     private val assetUrl =
-        "https://github.com/Frost819/newBV/releases/download/v1.2.2/newBV_232_release.apk"
+        "https://github.com/milesmou/newBV/releases/download/v1.2.2/newBV_232_release.apk"
 
     @Test
     fun `buildDownloadUrls keeps mirror order and appends direct url last`() {

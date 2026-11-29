@@ -70,13 +70,13 @@ internal fun File.isApkLike(): Boolean =
 /**
  * GitHub Releases API 封装。
  *
- * 用于检查更新和下载 APK。仓库地址：`Frost819/newBV`。
+ * 用于检查更新和下载 APK。仓库地址：`milesmou/newBV`。
  *
  * 直连 GitHub 在国内基本不可用，下载按 [DOWNLOAD_SOURCES] 顺序回退到多个镜像，
  * 全部失败后才尝试直连（issue #342：单一镜像失效会导致所有用户卡在 0B）。
  */
 object GithubApi {
-    private const val OWNER = "Frost819"
+    private const val OWNER = "milesmou"
     private const val REPO = "newBV"
 
     /** 单次下载尝试的连接超时：镜像站不可用时尽快切下一个源。 */
