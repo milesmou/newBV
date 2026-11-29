@@ -4,6 +4,7 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
@@ -144,10 +145,7 @@ fun LeftNaviContent(
                 }
             },
             label = {
-                Text(
-                    text = if (isLogin) "我的" else "登录",
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                NaviLabel(if (isLogin) "我的" else "登录")
             },
             alwaysShowLabel = true,
         )
@@ -181,10 +179,7 @@ fun LeftNaviContent(
                         )
                     },
                     label = {
-                        Text(
-                            text = item.displayName,
-                            style = MaterialTheme.typography.labelMedium,
-                        )
+                        NaviLabel(item.displayName)
                     },
                     alwaysShowLabel = true,
                 )
@@ -208,14 +203,26 @@ fun LeftNaviContent(
                 )
             },
             label = {
-                Text(
-                    text = "设置",
-                    style = MaterialTheme.typography.labelMedium,
-                )
+                NaviLabel("设置")
             },
             alwaysShowLabel = true,
         )
     }
+}
+
+/**
+ * 左侧导航项文字。
+ *
+ * [NavigationRailItem] 默认在图标与文字间预留 8dp，TV 大屏下显得松散，
+ * 这里将文字上移 4dp 收紧视觉间距；不影响导航项整体高度与选中指示条。
+ */
+@Composable
+private fun NaviLabel(text: String) {
+    Text(
+        text = text,
+        modifier = Modifier.offset(y = (-4).dp),
+        style = MaterialTheme.typography.labelMedium,
+    )
 }
 
 /** 左侧导航项的图标与显示名称扩展。 */
