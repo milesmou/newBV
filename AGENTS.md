@@ -778,6 +778,10 @@ item(span = { GridItemSpan(maxLineSpan) }) {
 | `fix/{描述}` | 修复分支（可选） |
 | `test/{描述}` | 测试分支（可选） |
 
+**正式包版本号**：每次发布正式包，`versionCode` 必须在上一正式包基础上 `+1`，禁止复用或回退。
+发版 CI 会读取上一 Release 的 `versionCode` 自动 `+1` 并通过 `NEWBV_VERSION_CODE` 注入构建；
+本地出正式包时也必须显式递增，不能依赖 git 提交数。
+
 ### 7.2 提交信息
 
 格式：`<type>(<scope>): <description>`

@@ -41,8 +41,20 @@ object AppConfiguration {
 
     val versionName: String
         get() = "$versionBase.r$versionCode.${"git rev-list HEAD --abbrev-commit --max-count=1".exec()}"
+
+    /**
+     * 版本代码。
+     *
+     * 正式包由 CI 通过 `NEWBV_VERSION_CODE` 注入“上一正式包 +1”的值，
+     * 保证每次发版严格递增；未注入时回退到 git 提交数，供本地调试构建使用。
+     */
     val versionCode: Int
-        get() = "git rev-list --count HEAD".exec().toIntOrNull() ?: 1
+        get() =
+            System.getenv("NEWBV_VERSION_CODE")
+                ?.toIntOrNull()
+                ?.takeIf { it > 0 }
+                ?: "git rev-list --count HEAD".exec().toIntOrNull()
+                ?: 1
 }
 
 fun String.exec() = String(Runtime.getRuntime().exec(this).inputStream.readBytes()).trim()

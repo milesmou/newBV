@@ -27,7 +27,7 @@
 | 默认主题 | 深色（首次启动即为深色，设置中仍可切换） |
 | 左侧导航栏 | 图标下方显示菜单名称 |
 | 更新检查 | 指向 `milesmou/newBV`，关于页链接与 Release 徽章同步 |
-| 版本号 | 与上游发版对齐；无上游 tag 时回退到基线 `1.2.2` |
+| 版本号 | 版本名与上游发版对齐；正式包 `versionCode` 每次发版在上次基础上 `+1` |
 | 签名 | release 使用仓库内置的 AOSP `platform` 测试签名，CI 未配置 secrets 时同样使用 |
 
 版本号由 `NEWBV_VERSION_BASE` 或最近的 `v*` tag 推导，无 tag 时回退到
@@ -54,6 +54,7 @@ sdk.dir=/path/to/Android/Sdk
 ```
 
 发布包输出：`app/build/outputs/apk/release/newBV_<versionCode>_<versionName>_release.apk`。
+发版 CI 会基于上一 Release 自动递增 `versionCode`；本地出正式包时需显式设置 `NEWBV_VERSION_CODE`，不能复用旧值。
 
 签名配置位于 `signing.properties` + `platform-test.jks`（别名 `platform`，口令 `android`）。
 该密钥来自 AOSP 公开测试密钥，**仅用于测试，不可用于正式发布**。

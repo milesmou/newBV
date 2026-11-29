@@ -50,6 +50,27 @@ jobs:
       - name: Grant execute permission for gradlew
         run: chmod +x gradlew
 
+      - name: Compute version code
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          PREV_NAME="$(gh release list --exclude-drafts --limit 100 --json tagName,name,isPrerelease \
+            --jq "[.[] | select(.tagName != \"$TAG\" and (.isPrerelease | not))][0].name // empty")"
+          if [ -n "$PREV_NAME" ]; then
+            PREV_CODE="$(printf '%s' "$PREV_NAME" | sed -n 's/.*\.r\([0-9][0-9]*\)\..*/\1/p')"
+            if [ -z "$PREV_CODE" ]; then
+              echo "::error::无法从上一 Release 名称 $PREV_NAME 解析 versionCode"
+              exit 1
+            fi
+          else
+            PREV_CODE=0
+          fi
+          NEXT_CODE=$((PREV_CODE + 1))
+          echo "NEWBV_VERSION_CODE=$NEXT_CODE" >> "$GITHUB_ENV"
+          echo "上一正式包 versionCode=$PREV_CODE，本次 versionCode=$NEXT_CODE"
+
       - name: Decode signing config
         env:
           SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
@@ -84,6 +105,13 @@ jobs:
           META=app/build/outputs/apk/release/output-metadata.json
           echo "versionCode=$(jq -r '.elements[0].versionCode' "$META")" >> "$GITHUB_ENV"
           echo "versionName=$(jq -r '.elements[0].versionName' "$META")" >> "$GITHUB_ENV"
+
+      - name: Verify version code
+        run: |
+          if [ "$versionCode" != "$NEWBV_VERSION_CODE" ]; then
+            echo "::error::构建出的 versionCode=$versionCode 与预期 $NEWBV_VERSION_CODE 不一致"
+            exit 1
+          fi
 
       # WORKER_ADMIN_TOKEN 为 Worker 管理端 ADMIN_TOKEN；APK 内使用的是 CRASH_REPORT_TOKEN
       - name: Upload mapping to crash backend
