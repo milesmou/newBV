@@ -1,82 +1,64 @@
 <div align="center">
 
-<img src="app/src/main/res/drawable/ic_banner.webp" style="border-radius: 24px; margin-top: 32px;"/>
+<img src="app/src/main/res/mipmap-xxxhdpi/ic_launcher.webp" width="96" alt="哔哩哔哩" />
 
-# newBV
+# 哔哩哔哩
 
-**BV 的架构重构版**
+**new BV 下游分支 · Android TV / 手机**
 
-[![Android Sdk Require](https://img.shields.io/badge/Android-5.0%2B-informational?logo=android)](https://apilevels.com/#:~:text=Jetpack%20Compose%20requires%20a%20minSdk%20of%2021%20or%20higher)
-[![License](https://img.shields.io/badge/license-MIT-blue)](./LICENSE)
-[![Release](https://img.shields.io/github/v/release/Frost819/newBV?label=release&logo=github)](../../releases)
-
-**newBV 不支持在中国大陆地区内使用，如有相关使用需求请使用 [云视听小电视](https://app.bilibili.com)**
+[![Release](https://img.shields.io/github/v/release/milesmou/newBV?label=release&logo=github)](../../releases)
+[![Upstream](https://img.shields.io/badge/upstream-Frost819%2FnewBV-blue?logo=github)](https://github.com/Frost819/newBV)
+[![License](https://img.shields.io/badge/license-MIT-green)](LICENSE)
 
 </div>
 
----
+本仓库是 [Frost819/newBV](https://github.com/Frost819/newBV) 的下游分支，仅做少量定制，
+功能、架构、更新日志与开发文档均以上游为准：
 
-newBV 是基于 [BV](https://github.com/aaa1115910/bv) 重构的 [哔哩哔哩](https://www.bilibili.com) 第三方 `Android TV`
-客户端，使用 `Jetpack Compose` 开发，支持 `Android 5.0+`（minSdk 21）。
+- 上游仓库：<https://github.com/Frost819/newBV>
+- 开发规范：[AGENTS.md](AGENTS.md)
 
-**这不是 BV 的 1:1 复刻，而是架构重构 + 功能增强。保留了原版 BV 核心使用体验的同时，新增了许多呼声很高的功能，并重构了软件架构。**
+## 相对上游的改动
 
-> 原版 BV 的代码仍保留在本仓库的 [`bv-feature`](../../tree/bv-feature) 分支。
+| 方面 | 本分支 |
+|---|---|
+| 应用名称 | `哔哩哔哩`（上游为 `new BV`） |
+| 应用图标 | 替换为 B 站官方图标，含自适应图标、圆形图标、TV banner 与启动页 |
+| 默认主题 | 深色（首次启动即为深色，设置中仍可切换） |
+| 左侧导航栏 | 图标下方显示菜单名称 |
+| 更新检查 | 指向 `milesmou/newBV`，关于页链接与 Release 徽章同步 |
+| 版本号 | 与上游发版对齐；无上游 tag 时回退到基线 `1.2.2` |
+| 签名 | release 使用仓库内置的 AOSP `platform` 测试签名，CI 未配置 secrets 时同样使用 |
 
-## 基于 BV 的升级点
+版本号由 `NEWBV_VERSION_BASE` 或最近的 `v*` tag 推导，无 tag 时回退到
+`AppConfiguration.UPSTREAM_VERSION_BASE`，随上游升级同步。
 
-### 功能升级
+## 下载与安装
 
-- **直播观看**：直播首页（推荐 / 分区 / 关注 / 直播排行榜）、直播播放（HLS/FLV，多线路手动切换）、HDR 档位（按设备解码能力过滤与展示）、WebSocket 实时弹幕、实时人气
-- **评论**：详情页评论预览、独立评论弹窗（全部 / 热门、无限滚动、楼中楼、评论点赞）、根评论楼中楼预览、评论相对时间、回复手动分页、播放器内评论
-- **缓存自动清理**：缓存阈值可调（50/100/200/500MB / 不限制）、LRU 自动清理、手动清理、日志占用查看及清理
-- **触屏适配**：D-pad / 触屏运行时双模式，播放器手势（快进 / 亮度 / 音量）
-- **主题**：黑夜 / 白天 / 跟随系统三档，全新品牌配色
-- **视频卡片已播进度条**：历史 / 稍后再看 / UP 主页卡片显示观看进度
-- **播放器增强**：点赞·投币·收藏快捷键（长按一键三连）、同时观看人数、自定义快捷键触发提示、起播自动降档与线路切换提示、打开详情 / UP 主空间返回后续播、弹幕分段加载（基于AkDanmaku自研 `danmaku-engine`）
-- **诊断与崩溃**：关键操作诊断日志 + 局域网日志网页端；本地崩溃日志 + 可选自建端点上报
+从 [Releases](../../releases) 下载最新 APK，支持 Android 5.0（API 21）及以上、手机与 Android TV。
 
-### 架构
-
-- 单 Activity + Navigation-Compose
-- 完全基于 StateFlow 重构，单向数据流（UDF）
-- Hilt 依赖注入
-- 仅 Media3 播放器，VOD + Live 双兼容
-- 完全删除代理逻辑（ProxyArea / Ali CDN 等）
-- 模块化拆分：`app` / `core` / `data` / `bili-api` / `player` / `danmaku` / `danmaku-engine` / `bili-subtitle`
-
-### 性能
-
-在 TV 1080p 模拟器（x86 / API 28）、release 混淆构建下与原版 BV 对比：
-
-| 指标 | newBV | 原版 BV | 提升 |
-|---|---|---|---|
-| 冷启动 → 首页首帧 | 576 ms | 1076 ms | **快 46.5%**（约 1.87×） |
-| Release APK 体积 | 7.20 MiB | 11.97 MiB | **小 39.8%**（约 1.66×） |
-
-### 测试
-
-- 补全单元测试
-- 补全接口集成测试
+> 本分支使用 AOSP `platform` 测试签名，与上游或旧版本的签名不一致，
+> 覆盖安装失败时请先卸载旧版本再安装。
 
 ## 构建
 
-### 环境要求
+要求 JDK 17 与 Android SDK（`compileSdk 36`），SDK 路径可写入 `local.properties`：
 
-- JDK 17
-- Android SDK（compileSdk 36）
+```properties
+sdk.dir=/path/to/Android/Sdk
+```
 
-## 开发文档
+```bash
+./gradlew assembleDebug     # 调试包，包名后缀 .debug
+./gradlew assembleRelease   # 发布包，使用仓库内测试签名
+```
 
-- [AGENTS.md](AGENTS.md) — AI 协作开发规范（架构决策、代码规范、测试策略、踩坑经验）
-- [更新日志](../../releases) — 各版本发布说明与 APK 下载
+发布包输出：`app/build/outputs/apk/release/newBV_<versionCode>_<versionName>_release.apk`。
 
-## 致谢
+签名配置位于 `signing.properties` + `platform-test.jks`（别名 `platform`，口令 `android`）。
+该密钥来自 AOSP 公开测试密钥，**仅用于测试，不可用于正式发布**。
 
-- [aaa1115910/bv](https://github.com/aaa1115910/bv) — 本项目源自 BV 的重构
-- [cat3399/blbl](https://github.com/cat3399/blbl) — 部分实现（弹幕分段加载等）参考 / 移植自该项目
-- [akdanmaku](https://github.com/Frost819/AkDanmaku) — 弹幕渲染引擎
+## 上游与许可
 
-## License
-
-[MIT](LICENSE) © aaa1115910, Frost819
+- 上游仓库：[Frost819/newBV](https://github.com/Frost819/newBV)，其使用条款与免责声明同样适用于本分支
+- License: [MIT](LICENSE) © aaa1115910, Frost819
