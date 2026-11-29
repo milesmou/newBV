@@ -40,6 +40,7 @@ import androidx.tv.material3.Icon
 import androidx.tv.material3.MaterialTheme
 import androidx.tv.material3.Surface
 import androidx.tv.material3.SurfaceDefaults
+import androidx.tv.material3.Text
 import coil3.compose.AsyncImage
 import dev.frost819.newbv.app.ui.component.FocusSaver
 import dev.frost819.newbv.app.ui.component.focusSaverItem
@@ -142,6 +143,13 @@ fun LeftNaviContent(
                     )
                 }
             },
+            label = {
+                Text(
+                    text = if (isLogin) "我的" else "登录",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            alwaysShowLabel = true,
         )
 
         Column(
@@ -172,6 +180,13 @@ fun LeftNaviContent(
                             contentDescription = null,
                         )
                     },
+                    label = {
+                        Text(
+                            text = item.displayName,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    },
+                    alwaysShowLabel = true,
                 )
             }
         }
@@ -192,6 +207,13 @@ fun LeftNaviContent(
                     contentDescription = null,
                 )
             },
+            label = {
+                Text(
+                    text = "设置",
+                    style = MaterialTheme.typography.labelMedium,
+                )
+            },
+            alwaysShowLabel = true,
         )
     }
 }
