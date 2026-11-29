@@ -32,7 +32,7 @@ import javax.inject.Inject
 import javax.inject.Provider
 
 /**
- * new BV 应用入口。
+ * 哔哩哔哩应用入口。
  *
  * 初始化顺序：
  * 1. Hilt 依赖注入（由 [HiltAndroidApp] 自动处理）
