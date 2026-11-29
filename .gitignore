@@ -38,6 +38,9 @@ local.properties
 signing.properties
 *.keystore
 *.jks
+# AOSP platform 测试签名为公开密钥，随仓库分发以复现测试构建
+!signing.properties
+!platform-test.jks
 # 崩溃上报端点配置
 crash-report.properties
 

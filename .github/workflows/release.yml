@@ -13,7 +13,7 @@ jobs:
   build-release:
     name: Build & Publish Release
     runs-on: ubuntu-latest
-    if: github.repository == 'Frost819/newBV'
+    if: github.repository == 'milesmou/newBV'
 
     steps:
       - name: Checkout
@@ -55,8 +55,12 @@ jobs:
           SIGNING_PROPERTIES: ${{ secrets.SIGNING_PROPERTIES }}
           SIGN_KEY: ${{ secrets.SIGN_KEY }}
         run: |
-          echo "$SIGNING_PROPERTIES" | base64 -d > signing.properties
-          echo "$SIGN_KEY" | base64 -d > key.jks
+          if [ -n "$SIGNING_PROPERTIES" ] && [ -n "$SIGN_KEY" ]; then
+            echo "$SIGNING_PROPERTIES" | base64 -d > signing.properties
+            echo "$SIGN_KEY" | base64 -d > key.jks
+          else
+            echo "::notice::未配置签名 secrets，使用仓库内的 platform 测试签名"
+          fi
 
       - name: Configure app crash token
         env:
@@ -83,6 +87,8 @@ jobs:
 
       # WORKER_ADMIN_TOKEN 为 Worker 管理端 ADMIN_TOKEN；APK 内使用的是 CRASH_REPORT_TOKEN
       - name: Upload mapping to crash backend
+        # 下游仓库未配置崩溃后端时跳过，避免阻断发版
+        if: ${{ secrets.WORKER_ADMIN_TOKEN != '' }}
         env:
           WORKER_ADMIN_TOKEN: ${{ secrets.WORKER_ADMIN_TOKEN }}
         run: |
@@ -113,7 +119,7 @@ jobs:
           files: |
             app/build/outputs/apk/release/newBV_${{ env.versionCode }}_${{ env.versionName }}_release.apk
           tag_name: ${{ github.ref_name }}
-          name: newBV ${{ env.versionName }}
+          name: 哔哩哔哩 ${{ env.versionName }}
           body_path: release_body.md
           draft: false
           prerelease: false
