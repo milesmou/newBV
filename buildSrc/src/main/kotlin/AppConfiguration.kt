@@ -12,11 +12,20 @@ object AppConfiguration {
     const val targetSdk = 36
 
     /**
+     * 上游最新发版版本号。
+     *
+     * 本仓库是 newBV 的下游分叉，版本号需要与上游保持一致。
+     * 下游仓库通常没有上游 tag，此时以该常量作为基线；
+     * 同步上游新版本后需同步更新此值。
+     */
+    private const val UPSTREAM_VERSION_BASE = "1.2.2"
+
+    /**
      * 版本基数（`major.minor.patch`，可带 hotfix 段）。
      *
      * 优先取 CI 注入的 `NEWBV_VERSION_BASE`（由 tag 去掉 `v` 前缀得到），
      * 本地构建回退到最近一个 `v*` tag，因此发版只需打 tag，无需手改常量。
-     * 仓库没有 tag 或不在 git 工作区时回退到 `0.0.0`。
+     * 仓库没有 tag 或不在 git 工作区时回退到与上游对齐的 [UPSTREAM_VERSION_BASE]。
      */
     private val versionBase: String
         get() {
@@ -24,10 +33,10 @@ object AppConfiguration {
                 ?.takeIf { it.isNotBlank() }
                 ?.let { return it.removePrefix("v") }
 
-            return "git describe --tags --abbrev=0".exec()
+            return "git describe --tags --abbrev=0 --match=v[0-9]*".exec()
                 .removePrefix("v")
                 .takeIf { it.matches(Regex("""\d+\.\d+\.\d+(\.\d+)?""")) }
-                ?: "0.0.0"
+                ?: UPSTREAM_VERSION_BASE
         }
 
     val versionName: String
