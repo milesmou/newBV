@@ -31,6 +31,16 @@ class GithubApiDownloadSourceTest {
     }
 
     @Test
+    fun `buildApiUrls tries mirror before direct api`() {
+        val path = "repos/milesmou/newBV/releases/latest"
+        val urls = buildApiUrls(path)
+
+        assertThat(urls).hasSize(API_SOURCES.size)
+        assertThat(urls.first()).isEqualTo("https://gh-proxy.com/https://api.github.com/$path")
+        assertThat(urls.last()).isEqualTo("https://api.github.com/$path")
+    }
+
+    @Test
     fun `isApkLike accepts zip header`(
         @TempDir dir: Path,
     ) {

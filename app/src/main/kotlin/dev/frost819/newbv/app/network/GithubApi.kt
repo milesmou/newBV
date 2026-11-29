@@ -9,16 +9,15 @@ import io.ktor.client.plugins.BrowserUserAgent
 import io.ktor.client.plugins.HttpTimeout
 import io.ktor.client.plugins.compression.ContentEncoding
 import io.ktor.client.plugins.contentnegotiation.ContentNegotiation
-import io.ktor.client.plugins.defaultRequest
 import io.ktor.client.plugins.onDownload
 import io.ktor.client.plugins.timeout
 import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.prepareRequest
+import io.ktor.client.request.HttpRequestBuilder
 import io.ktor.client.request.url
 import io.ktor.client.statement.bodyAsChannel
 import io.ktor.client.statement.bodyAsText
-import io.ktor.http.URLProtocol
 import io.ktor.http.contentLength
 import io.ktor.http.isSuccess
 import io.ktor.serialization.kotlinx.json.json
@@ -44,9 +43,25 @@ internal val DOWNLOAD_SOURCES =
         "",
     )
 
+/**
+ * Releases API 源前缀，按顺序尝试。
+ *
+ * `api.github.com` 未认证请求按 IP 限制为每小时 60 次，国内出口 IP 常被多设备共享，
+ * 容易直接返回 403 rate limit；同时国内直连稳定性也差。因此优先走镜像代理，
+ * 直连放在最后兜底。
+ */
+internal val API_SOURCES =
+    listOf(
+        "https://gh-proxy.com/https://api.github.com/",
+        "https://api.github.com/",
+    )
+
 /** 构造候选下载地址：镜像前缀依次拼接，最后追加 GitHub 直连地址。 */
 internal fun buildDownloadUrls(downloadUrl: String): List<String> =
     DOWNLOAD_SOURCES.map { source -> if (source.isEmpty()) downloadUrl else source + downloadUrl }
+
+/** 构造候选 API 地址：按 [API_SOURCES] 顺序拼接接口路径。 */
+internal fun buildApiUrls(path: String): List<String> = API_SOURCES.map { source -> source + path }
 
 /** 下载源标识（仅用于日志）：镜像取域名，直连显示「GitHub 直连」。 */
 internal fun downloadSourceLabel(url: String): String {
@@ -88,6 +103,9 @@ object GithubApi {
     /** 单个源的下载总时长上限，避免极慢节点一直占着不放。 */
     private const val REQUEST_TIMEOUT_MS = 10 * 60 * 1000L
 
+    /** 单次 API 请求超时：镜像不可用时尽快切换下一个源。 */
+    private const val API_REQUEST_TIMEOUT_MS = 15_000L
+
     private val logger = Loggers.get("GithubApi")
 
     private val json =
@@ -116,34 +134,60 @@ object GithubApi {
                 deflate(1.0f)
                 gzip(0.9f)
             }
-            defaultRequest {
-                url {
-                    protocol = URLProtocol.HTTPS
-                    host = "api.github.com"
-                }
-            }
         }
 
     /** 获取最新 Release（非预发布）。 */
-    suspend fun getLatestBuild(): GithubRelease {
-        val response = client.get("repos/$OWNER/$REPO/releases/latest").bodyAsText()
-        checkErrorMessage(response)
-        return json.decodeFromString(response)
-    }
+    suspend fun getLatestBuild(): GithubRelease =
+        json.decodeFromString(requestJson("repos/$OWNER/$REPO/releases/latest"))
 
     /** 获取所有 Releases。 */
     suspend fun getReleases(
         pageSize: Int = 30,
         page: Int = 1,
-    ): List<GithubRelease> {
-        val response =
-            client
-                .get("repos/$OWNER/$REPO/releases") {
-                    parameter("per_page", pageSize)
-                    parameter("page", page)
-                }.bodyAsText()
-        checkErrorMessage(response)
-        return json.decodeFromString(response)
+    ): List<GithubRelease> =
+        json.decodeFromString(
+            requestJson("repos/$OWNER/$REPO/releases") {
+                parameter("per_page", pageSize)
+                parameter("page", page)
+            },
+        )
+
+    /**
+     * 依次尝试 [API_SOURCES] 请求接口并返回响应文本。
+     *
+     * HTTP 非 2xx（限流、代理错误）或响应不是预期的 JSON 时切换到下一个源，
+     * 协程取消则原样抛出。
+     */
+    private suspend fun requestJson(
+        path: String,
+        block: HttpRequestBuilder.() -> Unit = {},
+    ): String {
+        var lastError: Throwable? = null
+        for (url in buildApiUrls(path)) {
+            try {
+                val response =
+                    client.get(url) {
+                        timeout {
+                            connectTimeoutMillis = CONNECT_TIMEOUT_MS
+                            socketTimeoutMillis = SOCKET_TIMEOUT_MS
+                            requestTimeoutMillis = API_REQUEST_TIMEOUT_MS
+                        }
+                        block()
+                    }
+                val text = response.bodyAsText()
+                if (!response.status.isSuccess()) {
+                    error("HTTP ${response.status.value}: ${text.take(200)}")
+                }
+                checkErrorMessage(text)
+                return text
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Throwable) {
+                logger.warn(error) { "更新信息请求失败，切换源：${downloadSourceLabel(url)}" }
+                lastError = error
+            }
+        }
+        throw IllegalStateException("所有更新信息源均请求失败", lastError)
     }
 
     /**
